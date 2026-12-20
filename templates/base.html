@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Octopus{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --oct-ink: #0a1628;
+      --oct-navy: #0f2744;
+      --oct-accent: #00c2cb;
+      --oct-accent-dim: #00a8b0;
+      --oct-mint: #e6fafb;
+      --oct-surface: #f4f7fb;
+      --oct-card: #ffffff;
+      --oct-muted: #64748b;
+      --oct-border: #e2e8f0;
+      --oct-success: #10b981;
+      --oct-warn: #f59e0b;
+      --oct-danger: #ef4444;
+      --radius: 14px;
+      --shadow: 0 4px 24px rgba(15, 39, 68, 0.06);
+      --shadow-lg: 0 12px 40px rgba(15, 39, 68, 0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--oct-surface);
+      color: var(--oct-ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+    .navbar {
+      background: var(--oct-ink) !important;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      padding: 0.65rem 0;
+    }
+    .navbar-brand {
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+    .navbar-brand span { color: var(--oct-accent); }
+    .nav-link {
+      font-weight: 500;
+      font-size: 0.9rem;
+      color: rgba(255,255,255,0.75) !important;
+      padding: 0.4rem 0.75rem !important;
+      border-radius: 8px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .nav-link:hover { color: #fff !important; background: rgba(255,255,255,0.08); }
+    .nav-link.active { color: var(--oct-accent) !important; }
+    main { flex: 1; padding-bottom: 2.5rem; }
+    .card {
+      border: 1px solid var(--oct-border);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      background: var(--oct-card);
+    }
+    .card-elevated { box-shadow: var(--shadow-lg); border: none; }
+    .btn {
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 0.55rem 1.15rem;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0d9488, var(--oct-accent));
+      border: none;
+      box-shadow: 0 4px 14px rgba(0, 194, 203, 0.35);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0f766e, var(--oct-accent-dim));
+      box-shadow: 0 6px 20px rgba(0, 194, 203, 0.4);
+    }
+    .btn-lg { padding: 0.75rem 1.5rem; font-size: 1.05rem; border-radius: 12px; }
+    .btn-outline-secondary {
+      border-color: var(--oct-border);
+      color: var(--oct-muted);
+    }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--oct-border);
+      color: var(--oct-ink);
+    }
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .s-notified { background: #dbeafe; color: #1e40af; }
+    .s-accepted { background: #d1fae5; color: #065f46; }
+    .s-delivered { background: #ccfbf1; color: #0f766e; }
+    .s-usage_confirmed { background: #e0e7ff; color: #3730a3; }
+    .s-invoiced { background: #f1f5f9; color: #475569; }
+    .s-cancelled { background: #fee2e2; color: #991b1b; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.88em; }
+    .page-title {
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-size: 1.65rem;
+      margin-bottom: 0.25rem;
+    }
+    .page-sub { color: var(--oct-muted); font-size: 0.95rem; margin-bottom: 1.5rem; }
+    .stat-card {
+      background: var(--oct-card);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      border: 1px solid var(--oct-border);
+      box-shadow: var(--shadow);
+    }
+    .stat-card .label { font-size: 0.75rem; font-weight: 600; color: var(--oct-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-card .value { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; margin-top: 0.15rem; }
+    .form-label { font-weight: 600; font-size: 0.85rem; color: var(--oct-ink); margin-bottom: 0.35rem; }
+    .form-control, .form-select {
+      border-radius: 10px;
+      border-color: var(--oct-border);
+      padding: 0.6rem 0.85rem;
+      font-size: 0.95rem;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--oct-accent);
+      box-shadow: 0 0 0 3px rgba(0, 194, 203, 0.15);
+    }
+    .search-shell {
+      position: relative;
+    }
+    .search-shell .form-control {
+      padding-left: 2.6rem;
+      font-size: 1rem;
+      height: 3rem;
+      border-radius: 12px;
+    }
+    .search-shell .search-icon {
+      position: absolute;
+      left: 0.95rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--oct-muted);
+      font-size: 1.1rem;
+      pointer-events: none;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--oct-border);
+      background: #fff;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .chip:hover { border-color: var(--oct-accent); color: var(--oct-accent-dim); }
+    .chip.active {
+      background: var(--oct-mint);
+      border-color: var(--oct-accent);
+      color: #0f766e;
+    }
+    .supplier-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .cart-drawer {
+      position: sticky;
+      top: 1rem;
+    }
+    .line-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--oct-border);
+    }
+    .line-row:last-child { border-bottom: none; }
+    footer {
+      background: var(--oct-ink);
+      color: #94a3b8;
+      font-size: 0.8rem;
+      padding: 1.25rem 0;
+    }
+    .alert { border-radius: 12px; border: none; font-weight: 500; }
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--oct-muted);
+    }
+    .empty-state i { font-size: 2.5rem; opacity: 0.4; margin-bottom: 0.75rem; }
+    @media (max-width: 767px) {
+      .page-title { font-size: 1.35rem; }
+      .stat-card .value { font-size: 1.35rem; }
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+      <a class="navbar-brand" href="{{ url_for('index') }}">Octo<span>pus</span></a>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMain">
+        <div class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+          {% if current_user %}
+            {% if current_user.role == 'theatre' %}
+              <a class="nav-link" href="{{ url_for('dashboard') }}">Cases</a>
+              <a class="nav-link" href="{{ url_for('new_case') }}">New request</a>
+              <a class="nav-link" href="{{ url_for('consumption') }}">Consumption</a>
+              {% if current_user.is_org_admin or current_user.is_theatre_in_charge %}
+              <a class="nav-link" href="{{ url_for('hospital_users') }}">Team</a>
+              {% endif %}
+            {% elif current_user.role == 'supplier' %}
+              <a class="nav-link" href="{{ url_for('dashboard') }}">Orders</a>
+              <a class="nav-link" href="{{ url_for('consumption') }}">Consumption</a>
+              {% if current_user.is_org_admin %}
+              <a class="nav-link" href="{{ url_for('supplier_users') }}">Team</a>
+              {% endif %}
+            {% elif current_user.role == 'admin' %}
+              <a class="nav-link" href="{{ url_for('dashboard') }}">Overview</a>
+              <a class="nav-link" href="{{ url_for('admin_catalog') }}">Catalog</a>
+              <a class="nav-link" href="{{ url_for('admin_invoices') }}">Invoices</a>
+              <a class="nav-link" href="{{ url_for('consumption') }}">Consumption</a>
+            {% endif %}
+            <span class="nav-link text-white-50 small d-none d-lg-inline">{{ current_user.name }}</span>
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+          {% else %}
+            <a class="nav-link" href="{{ url_for('login') }}">Login</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <div class="container text-center">
+      Octopus · Connecting the OR to the right implants — estimate → actual trail
+    </div>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

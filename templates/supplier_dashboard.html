@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Orders — Octopus{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+  <div>
+    <h1 class="page-title mb-0">Orders</h1>
+    <p class="page-sub mb-0">Incoming fulfilment requests</p>
+  </div>
+</div>
+
+{% if new_count %}
+<div class="alert alert-info d-flex align-items-center gap-2">
+  <i class="bi bi-bell-fill"></i>
+  <span><strong>{{ new_count }}</strong> new order{{ 's' if new_count != 1 else '' }} awaiting accept</span>
+</div>
+{% endif %}
+
+{% if not orders %}
+<div class="card empty-state">
+  <i class="bi bi-inbox d-block"></i>
+  <p>No orders yet. When a hospital sends a request that includes your items, it appears here.</p>
+</div>
+{% else %}
+<div class="card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">Case</th>
+          <th>Hospital</th>
+          <th class="d-none d-md-table-cell">Procedure</th>
+          <th class="d-none d-lg-table-cell">Surgery</th>
+          <th>Status</th>
+          <th class="text-end pe-3">Estimate</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        <tr style="cursor:pointer" onclick="location.href='{{ url_for('view_case', case_id=o.case_id) }}'">
+          <td class="ps-3">
+            <div class="mono fw-semibold">{{ o.public_id }}</div>
+            <div class="small text-muted">{{ o.patient_initials }} · {{ o.patient_uhid_tail }}</div>
+          </td>
+          <td>{{ o.hospital_name }}</td>
+          <td class="d-none d-md-table-cell">{{ o.procedure_label }}</td>
+          <td class="d-none d-lg-table-cell small">{{ o.surgery_at }}</td>
+          <td><span class="status-pill s-{{ o.status }}">{{ o.status.replace('_', ' ') }}</span></td>
+          <td class="text-end pe-3 fw-semibold">{{ fmt_kes(o.ordered_total_kes) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

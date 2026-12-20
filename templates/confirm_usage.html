@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Confirm usage — {{ case.public_id }}{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <h1 class="page-title">Confirm actual usage</h1>
+  <p class="page-sub">{{ case.public_id }} · {{ case.procedure_label }} · {{ case.surgeon_name }}</p>
+</div>
+
+<div class="alert alert-warning">
+  <i class="bi bi-shield-lock me-1"></i>
+  You are locking ordered vs actual for this case. This becomes the billable basis for suppliers.
+</div>
+
+<form method="post">
+  <div class="card p-3 p-md-4 mb-3">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Supplier</th>
+            <th class="text-end">Unit price</th>
+            <th class="text-center">Ordered</th>
+            <th class="text-center" style="width:7rem;">Actual qty</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ln in lines %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ ln.name }}</div>
+              <div class="mono small text-muted">{{ ln.sku }}</div>
+            </td>
+            <td><span class="supplier-badge">{{ ln.supplier_name }}</span></td>
+            <td class="text-end">{{ fmt_kes(ln.unit_price_kes) }}</td>
+            <td class="text-center">{{ ln.qty_ordered }}</td>
+            <td class="text-center">
+              <input type="number" name="qty_{{ ln.id }}" class="form-control form-control-sm text-center"
+                     min="0" value="{{ ln.qty_ordered }}" required>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary btn-lg">
+      <i class="bi bi-lock-fill me-1"></i> Lock actual usage
+    </button>
+    <a href="{{ url_for('view_case', case_id=case.id) }}" class="btn btn-ghost btn-lg">Cancel</a>
+  </div>
+</form>
+{% endblock %}

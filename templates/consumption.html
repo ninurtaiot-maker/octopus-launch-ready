@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Consumption — Octopus{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+  <div>
+    <h1 class="page-title mb-0">Consumption</h1>
+    <p class="page-sub mb-0">{{ title_ctx }} · last {{ period }} days</p>
+  </div>
+  <div class="btn-group">
+    <a href="?period=30" class="btn btn-sm {% if period==30 %}btn-primary{% else %}btn-ghost{% endif %}">30d</a>
+    <a href="?period=90" class="btn btn-sm {% if period==90 %}btn-primary{% else %}btn-ghost{% endif %}">90d</a>
+    <a href="?period=180" class="btn btn-sm {% if period==180 %}btn-primary{% else %}btn-ghost{% endif %}">180d</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="label">Period value</div>
+      <div class="value">{{ fmt_kes(total_value) }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="label">30-day forecast (rough)</div>
+      <div class="value">{{ fmt_kes(forecast_30) }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="label">SKUs tracked</div>
+      <div class="value">{{ rows|length }}</div>
+    </div>
+  </div>
+</div>
+
+{% if hero %}
+<div class="card p-3 p-md-4 mb-3">
+  <h5 class="fw-semibold mb-3"><i class="bi bi-stars me-1" style="color:var(--oct-accent);"></i> Hero items</h5>
+  <div class="row g-2">
+    {% for h in hero %}
+    <div class="col-md-6 col-lg-4">
+      <div class="border rounded-3 p-3 h-100">
+        <div class="fw-semibold">{{ h.name }}</div>
+        <div class="mono small text-muted">{{ h.sku }} · {{ h.supplier_name }}</div>
+        <div class="mt-2 d-flex justify-content-between">
+          <span class="small">Qty {{ h.qty }}</span>
+          <span class="fw-semibold">{{ fmt_kes(h.value_kes) }}</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card overflow-hidden">
+  {% if not rows %}
+  <div class="empty-state">
+    <i class="bi bi-graph-up d-block"></i>
+    <p>No consumption data in this period yet.</p>
+  </div>
+  {% else %}
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">SKU</th>
+          <th>Name</th>
+          <th>Supplier</th>
+          <th class="text-end">Qty</th>
+          <th class="text-end pe-3">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="ps-3 mono small">{{ r.sku }}</td>
+          <td>{{ r.name }}</td>
+          <td><span class="supplier-badge">{{ r.supplier_name }}</span></td>
+          <td class="text-end">{{ r.qty }}</td>
+          <td class="text-end pe-3 fw-semibold">{{ fmt_kes(r.value_kes) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

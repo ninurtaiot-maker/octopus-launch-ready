@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Login — Octopus{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5 col-lg-4">
+    <div class="card card-elevated p-4 p-md-5 mt-3">
+      <h2 class="page-title text-center mb-1">Sign in</h2>
+      <p class="text-center text-muted small mb-4">Hospital · Supplier · Admin</p>
+      <form method="post">
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control" required autofocus
+                 placeholder="you@hospital.demo" autocomplete="username">
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control" required
+                 placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary w-100 btn-lg">Continue</button>
+      </form>
+      <hr class="my-4">
+      <div class="small text-muted">
+        <div class="fw-semibold mb-2">Demo accounts <span class="text-secondary">(password: demo1234)</span></div>
+        <div class="mono mb-1">theatre.lead@aar.demo</div>
+        <div class="mono mb-1">theatre@aar.demo</div>
+        <div class="mono mb-1">supplier@orthopharm.demo</div>
+        <div class="mono mb-1">supplier@innovamed.demo</div>
+        <div class="mono">admin@octopus.demo</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

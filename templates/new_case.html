@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+{% block title %}New request — Octopus{% endblock %}
+{% block head %}
+<style>
+  .result-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.7rem 0.85rem; border-radius: 10px; cursor: pointer;
+    transition: background 0.12s;
+  }
+  .result-item:hover, .result-item:focus { background: var(--oct-mint); outline: none; }
+  .result-item .price { font-weight: 600; white-space: nowrap; color: var(--oct-ink); }
+  .results-panel {
+    max-height: 280px; overflow-y: auto;
+    border: 1px solid var(--oct-border); border-radius: 12px;
+    background: #fff; margin-top: 0.5rem;
+  }
+  .cart-item { padding: 0.65rem 0; border-bottom: 1px solid var(--oct-border); }
+  .cart-item:last-child { border-bottom: none; }
+  .qty-ctrl {
+    display: inline-flex; align-items: center; gap: 0.25rem;
+    background: var(--oct-surface); border-radius: 8px; padding: 0.15rem;
+  }
+  .qty-ctrl button {
+    width: 28px; height: 28px; border: none; background: #fff;
+    border-radius: 6px; font-weight: 700; color: var(--oct-ink);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .qty-ctrl span { min-width: 1.5rem; text-align: center; font-weight: 600; font-size: 0.9rem; }
+  .supplier-group-label {
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--oct-muted); margin-top: 0.75rem; margin-bottom: 0.25rem;
+  }
+  .kit-hint { font-size: 0.8rem; color: var(--oct-muted); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h1 class="page-title mb-0">New request</h1>
+    <p class="page-sub mb-0">Case details → search implants → send to suppliers</p>
+  </div>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-ghost btn-sm">Cancel</a>
+</div>
+
+<form method="post" id="caseForm">
+  <input type="hidden" name="lines_json" id="lines_json" value="[]">
+
+  <!-- STEP 1: Case header -->
+  <div class="card p-3 p-md-4 mb-3">
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <span class="rounded-circle d-inline-flex align-items-center justify-content-center"
+            style="width:28px;height:28px;background:var(--oct-mint);color:#0f766e;font-weight:700;font-size:0.8rem;">1</span>
+      <span class="fw-semibold">Case details</span>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Procedure</label>
+      <div class="d-flex flex-wrap gap-2 mb-2" id="disciplineChips">
+        <button type="button" class="chip active" data-disc="ortho">Orthopedics</button>
+        <button type="button" class="chip" data-disc="obs">Obs &amp; Gyn</button>
+      </div>
+      <input type="hidden" name="discipline" id="discipline" value="ortho">
+      <div class="d-flex flex-wrap gap-2" id="procedureChips"></div>
+      <input type="hidden" name="procedure_code" id="procedure_code" value="">
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Surgeon name *</label>
+        <input type="text" name="surgeon_name" class="form-control" required
+               placeholder="Dr. Wanjiku" autocomplete="name">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Surgeon phone</label>
+        <input type="tel" name="surgeon_phone" class="form-control"
+               placeholder="+254 7…" inputmode="tel">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Surgery date &amp; time *</label>
+        <input type="text" name="surgery_at" class="form-control" required
+               value="{{ default_surgery }}" placeholder="2026-12-18 09:00">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">Patient initials *</label>
+        <input type="text" name="patient_initials" class="form-control" required
+               placeholder="J.K." maxlength="12">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">UHID last digits *</label>
+        <input type="text" name="patient_uhid_tail" class="form-control" required
+               placeholder="47" maxlength="4" inputmode="numeric">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Notes <span class="text-muted fw-normal">(optional)</span></label>
+        <input type="text" name="notes" class="form-control"
+               placeholder="Side, design preference, extras…">
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Search + cart -->
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card p-3 p-md-4 h-100">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <span class="rounded-circle d-inline-flex align-items-center justify-content-center"
+                style="width:28px;height:28px;background:var(--oct-mint);color:#0f766e;font-weight:700;font-size:0.8rem;">2</span>
+          <span class="fw-semibold">Add implants</span>
+        </div>
+
+        <div class="search-shell mb-2">
+          <i class="bi bi-search search-icon"></i>
+          <input type="search" id="catalogSearch" class="form-control"
+                 placeholder="Search by name, SKU, or company…" autocomplete="off"
+                 inputmode="search">
+        </div>
+        <p class="kit-hint mb-2" id="kitHint"></p>
+        <div class="results-panel" id="resultsPanel" style="display:none;"></div>
+        <div id="quickKits" class="mt-2"></div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card p-3 p-md-4 cart-drawer">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-semibold">Request cart</span>
+          <span class="badge rounded-pill text-bg-light" id="cartCount">0 items</span>
+        </div>
+        <div id="cartBody">
+          <div class="empty-state py-4">
+            <i class="bi bi-cart3 d-block"></i>
+            <div class="small">Search and tap items to add</div>
+          </div>
+        </div>
+        <div class="border-top pt-3 mt-2" id="cartFooter" style="display:none;">
+          <div class="d-flex justify-content-between mb-3">
+            <span class="text-muted">Estimated total</span>
+            <span class="fw-bold" id="cartTotal">KSh 0</span>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 btn-lg" id="submitBtn">
+            <i class="bi bi-send me-1"></i> Send to suppliers
+          </button>
+          <p class="small text-muted text-center mt-2 mb-0">
+            Each company receives only their lines
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PROCEDURES = {{ procedures|tojson }};
+const KITS = {{ procedure_kits|tojson }};
+const CATALOG = {{ catalog_json|tojson }};
+
+let cart = []; // {id, sku, name, price, supplier_id, supplier_name, qty}
+
+function fmt(n) {
+  return 'KSh ' + Number(n||0).toLocaleString('en-KE');
+}
+
+function renderProcedureChips() {
+  const disc = document.getElementById('discipline').value;
+  const wrap = document.getElementById('procedureChips');
+  wrap.innerHTML = '';
+  (PROCEDURES[disc] || []).forEach(([code, label], i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (i === 0 ? ' active' : '');
+    b.textContent = label;
+    b.dataset.code = code;
+    b.onclick = () => {
+      wrap.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      b.classList.add('active');
+      document.getElementById('procedure_code').value = code;
+      updateKitHint(code);
+      renderQuickKits(code);
+      filterResults();
+    };
+    wrap.appendChild(b);
+    if (i === 0) {
+      document.getElementById('procedure_code').value = code;
+      updateKitHint(code);
+      renderQuickKits(code);
+    }
+  });
+}
+
+document.querySelectorAll('#disciplineChips .chip').forEach(chip => {
+  chip.onclick = () => {
+    document.querySelectorAll('#disciplineChips .chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    document.getElementById('discipline').value = chip.dataset.disc;
+    renderProcedureChips();
+    filterResults();
+  };
+});
+
+function updateKitHint(code) {
+  const items = KITS[code] || [];
+  const el = document.getElementById('kitHint');
+  if (!items.length) { el.textContent = ''; return; }
+  el.innerHTML = '<i class="bi bi-info-circle me-1"></i>Typical set includes: ' +
+    items.slice(0, 3).join(' · ') + (items.length > 3 ? '…' : '');
+}
+
+function renderQuickKits(code) {
+  const wrap = document.getElementById('quickKits');
+  const kits = CATALOG.filter(c => c.is_kit && (c.tags || '').toLowerCase().includes(code));
+  if (!kits.length) {
+    // also show kits matching discipline loosely
+    const disc = document.getElementById('discipline').value;
+    const alt = CATALOG.filter(c => c.is_kit && c.discipline === disc).slice(0, 4);
+    if (!alt.length) { wrap.innerHTML = ''; return; }
+    wrap.innerHTML = '<div class="small fw-semibold text-muted mb-2 mt-2">Quick-add kits</div>' +
+      alt.map(k => kitButton(k)).join('');
+    return;
+  }
+  wrap.innerHTML = '<div class="small fw-semibold text-muted mb-2 mt-2">Quick-add kits for this procedure</div>' +
+    kits.map(k => kitButton(k)).join('');
+}
+
+function kitButton(k) {
+  return `<button type="button" class="chip me-1 mb-1" onclick='addToCart(${JSON.stringify(k).replace(/'/g,"&#39;")})'>
+    <i class="bi bi-box-seam"></i> ${k.name} · ${fmt(k.price)}
+  </button>`;
+}
+
+function filterResults() {
+  const q = (document.getElementById('catalogSearch').value || '').trim().toLowerCase();
+  const panel = document.getElementById('resultsPanel');
+  if (!q) { panel.style.display = 'none'; panel.innerHTML = ''; return; }
+
+  const code = document.getElementById('procedure_code').value;
+  let hits = CATALOG.filter(c => {
+    const hay = `${c.sku} ${c.name} ${c.supplier_name} ${c.tags}`.toLowerCase();
+    return hay.includes(q);
+  });
+  // Prefer procedure-tagged
+  hits.sort((a, b) => {
+    const aMatch = (a.tags || '').toLowerCase().includes(code) ? 0 : 1;
+    const bMatch = (b.tags || '').toLowerCase().includes(code) ? 0 : 1;
+    if (aMatch !== bMatch) return aMatch - bMatch;
+    return (b.is_kit ? 1 : 0) - (a.is_kit ? 1 : 0);
+  });
+  hits = hits.slice(0, 25);
+
+  if (!hits.length) {
+    panel.style.display = 'block';
+    panel.innerHTML = '<div class="p-3 text-muted small">No matches. Try SKU or company name.</div>';
+    return;
+  }
+  panel.style.display = 'block';
+  panel.innerHTML = hits.map(c => `
+    <div class="result-item" tabindex="0" role="button"
+         onclick='addToCart(${JSON.stringify(c).replace(/'/g,"&#39;")})'
+         onkeydown="if(event.key==='Enter')this.click()">
+      <div class="flex-grow-1 min-w-0">
+        <div class="fw-semibold text-truncate">${c.name}</div>
+        <div class="small text-muted">
+          <span class="mono">${c.sku}</span>
+          <span class="supplier-badge ms-1">${c.supplier_name}</span>
+          ${c.is_kit ? '<span class="badge text-bg-light ms-1">Kit</span>' : ''}
+        </div>
+      </div>
+      <div class="price">${fmt(c.price)}</div>
+      <i class="bi bi-plus-circle-fill" style="color:var(--oct-accent);font-size:1.25rem;"></i>
+    </div>
+  `).join('');
+}
+
+document.getElementById('catalogSearch').addEventListener('input', filterResults);
+document.getElementById('catalogSearch').addEventListener('focus', filterResults);
+
+function addToCart(item) {
+  const existing = cart.find(x => x.id === item.id);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    cart.push({
+      id: item.id,
+      sku: item.sku,
+      name: item.name,
+      price: item.price,
+      supplier_id: item.supplier_id,
+      supplier_name: item.supplier_name,
+      qty: 1
+    });
+  }
+  renderCart();
+  // brief visual feedback
+  const search = document.getElementById('catalogSearch');
+  search.placeholder = `Added ${item.name.slice(0, 28)}…`;
+  setTimeout(() => { search.placeholder = 'Search by name, SKU, or company…'; }, 1200);
+}
+
+function setQty(id, delta) {
+  const item = cart.find(x => x.id === id);
+  if (!item) return;
+  item.qty = Math.max(0, item.qty + delta);
+  if (item.qty === 0) cart = cart.filter(x => x.id !== id);
+  renderCart();
+}
+
+function renderCart() {
+  const body = document.getElementById('cartBody');
+  const footer = document.getElementById('cartFooter');
+  const countEl = document.getElementById('cartCount');
+  document.getElementById('lines_json').value = JSON.stringify(cart.map(c => ({id: c.id, qty: c.qty})));
+
+  const totalItems = cart.reduce((s, c) => s + c.qty, 0);
+  countEl.textContent = totalItems + (totalItems === 1 ? ' item' : ' items');
+
+  if (!cart.length) {
+    body.innerHTML = `<div class="empty-state py-4"><i class="bi bi-cart3 d-block"></i><div class="small">Search and tap items to add</div></div>`;
+    footer.style.display = 'none';
+    return;
+  }
+
+  // Group by supplier
+  const groups = {};
+  cart.forEach(c => {
+    if (!groups[c.supplier_name]) groups[c.supplier_name] = [];
+    groups[c.supplier_name].push(c);
+  });
+
+  let html = '';
+  let total = 0;
+  Object.keys(groups).sort().forEach(sup => {
+    html += `<div class="supplier-group-label">${sup}</div>`;
+    groups[sup].forEach(c => {
+      total += c.price * c.qty;
+      html += `
+        <div class="cart-item">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="min-w-0">
+              <div class="fw-semibold small text-truncate">${c.name}</div>
+              <div class="text-muted" style="font-size:0.75rem;">${fmt(c.price)} each</div>
+            </div>
+            <div class="qty-ctrl flex-shrink-0">
+              <button type="button" onclick="setQty(${c.id}, -1)" aria-label="Decrease">−</button>
+              <span>${c.qty}</span>
+              <button type="button" onclick="setQty(${c.id}, 1)" aria-label="Increase">+</button>
+            </div>
+          </div>
+        </div>`;
+    });
+  });
+  body.innerHTML = html;
+  document.getElementById('cartTotal').textContent = fmt(total);
+  footer.style.display = 'block';
+}
+
+document.getElementById('caseForm').addEventListener('submit', function(e) {
+  if (!cart.length) {
+    e.preventDefault();
+    alert('Add at least one implant or set before sending.');
+    document.getElementById('catalogSearch').focus();
+  }
+});
+
+renderProcedureChips();
+</script>
+{% endblock %}

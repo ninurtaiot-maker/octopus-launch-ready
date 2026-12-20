@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Admin — Octopus{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="page-title">Platform overview</h1>
+  <p class="page-sub">Hospitals, suppliers, fees, catalog</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="label">Hospitals</div>
+      <div class="value">{{ hospitals|length }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="label">Suppliers</div>
+      <div class="value">{{ suppliers|length }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="label">Catalog SKUs</div>
+      <div class="value">{{ catalog_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="label">Fees recorded</div>
+      <div class="value" style="font-size:1.2rem;">{{ fmt_kes(total_fees) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4">
+      <h5 class="fw-semibold mb-3">Add hospital</h5>
+      <form method="post" action="{{ url_for('admin_add_hospital') }}" class="row g-2">
+        <div class="col-md-6">
+          <input type="text" name="name" class="form-control" placeholder="Hospital name" required>
+        </div>
+        <div class="col-md-4">
+          <input type="text" name="city" class="form-control" placeholder="City">
+        </div>
+        <div class="col-md-2">
+          <button class="btn btn-primary w-100" type="submit">Add</button>
+        </div>
+      </form>
+      <hr>
+      <ul class="list-unstyled mb-0 small">
+        {% for h in hospitals %}
+        <li class="py-1"><strong>{{ h.name }}</strong> <span class="text-muted">{{ h.city or '' }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4">
+      <h5 class="fw-semibold mb-3">Add supplier + credentials</h5>
+      <form method="post" action="{{ url_for('admin_add_supplier') }}">
+        <div class="row g-2 mb-2">
+          <div class="col-md-6"><input type="text" name="name" class="form-control" placeholder="Company name *" required></div>
+          <div class="col-md-6"><input type="text" name="focus" class="form-control" placeholder="Focus / specialty"></div>
+          <div class="col-md-6"><input type="tel" name="phone" class="form-control" placeholder="Phone"></div>
+          <div class="col-md-6"><input type="email" name="email" class="form-control" placeholder="Orders email"></div>
+          <div class="col-md-6"><input type="email" name="coord_email" class="form-control" placeholder="Coordinator login email"></div>
+          <div class="col-md-4"><input type="text" name="coord_name" class="form-control" placeholder="Coordinator name"></div>
+          <div class="col-md-2"><input type="text" name="password" class="form-control" value="demo1234" placeholder="Password"></div>
+        </div>
+        <button class="btn btn-primary" type="submit">Add supplier</button>
+      </form>
+      <hr>
+      <ul class="list-unstyled mb-0 small">
+        {% for s in suppliers %}
+        <li class="py-1"><strong>{{ s.name }}</strong> <span class="text-muted">{{ s.email or s.phone or '' }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+{% if fee_rows %}
+<div class="card p-3 p-md-4 mb-4">
+  <h5 class="fw-semibold mb-3">Fee summary by supplier</h5>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Supplier</th><th class="text-end">Invoices</th><th class="text-end">Fees</th></tr></thead>
+      <tbody>
+        {% for r in fee_rows %}
+        <tr>
+          <td>{{ r.name }}</td>
+          <td class="text-end">{{ r.invoice_count }}</td>
+          <td class="text-end fw-semibold">{{ fmt_kes(r.fees) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <a href="{{ url_for('admin_invoices') }}" class="btn btn-ghost btn-sm mt-2">Generate platform invoices →</a>
+</div>
+{% endif %}
+
+<div class="card overflow-hidden">
+  <div class="p-3 border-bottom fw-semibold">Recent cases</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">Case</th>
+          <th>Hospital</th>
+          <th>Procedure</th>
+          <th>Status</th>
+          <th class="text-end pe-3">Ordered</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cases %}
+        <tr style="cursor:pointer" onclick="location.href='{{ url_for('view_case', case_id=c.id) }}'">
+          <td class="ps-3 mono">{{ c.public_id }}</td>
+          <td>{{ c.hospital_name }}</td>
+          <td>{{ c.procedure_label }}</td>
+          <td><span class="status-pill s-{{ c.status }}">{{ c.status.replace('_', ' ') }}</span></td>
+          <td class="text-end pe-3">{{ fmt_kes(c.ordered_total_kes) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-muted ps-3">No cases yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

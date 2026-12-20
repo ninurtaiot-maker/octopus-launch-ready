@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}{{ case.public_id }} — Octopus{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+  <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+      <h1 class="page-title mb-0 mono">{{ case.public_id }}</h1>
+      <span class="status-pill s-{{ case.status }}">{{ case.status.replace('_', ' ') }}</span>
+    </div>
+    <p class="page-sub mb-0">{{ case.procedure_label }} · {{ case.hospital_name }}</p>
+  </div>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-ghost btn-sm">← Back</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="card p-3 h-100">
+      <div class="small text-muted fw-semibold text-uppercase mb-2" style="letter-spacing:0.04em;">Case</div>
+      <div class="mb-1"><span class="text-muted small">Surgeon</span><br><strong>{{ case.surgeon_name }}</strong>
+        {% if case.surgeon_phone %}<span class="text-muted small"> · {{ case.surgeon_phone }}</span>{% endif %}
+      </div>
+      <div class="mb-1"><span class="text-muted small">Surgery</span><br>{{ case.surgery_at }}</div>
+      <div class="mb-1"><span class="text-muted small">Patient</span><br>{{ case.patient_initials }} · {{ case.patient_uhid_tail }}</div>
+      {% if case.notes %}<div class="mt-2 small"><span class="text-muted">Notes:</span> {{ case.notes }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3 h-100">
+      <div class="small text-muted fw-semibold text-uppercase mb-2" style="letter-spacing:0.04em;">Totals</div>
+      <div class="mb-1"><span class="text-muted small">Ordered</span><br><strong>{{ fmt_kes(case.ordered_total_kes) }}</strong></div>
+      {% if case.actual_total_kes is not none %}
+      <div class="mb-1"><span class="text-muted small">Actual</span><br><strong>{{ fmt_kes(case.actual_total_kes) }}</strong></div>
+      {% endif %}
+      {% if case.usage_confirmed_at %}
+      <div class="small text-muted mt-2">Usage confirmed {{ case.usage_confirmed_at }}</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3 h-100">
+      <div class="small text-muted fw-semibold text-uppercase mb-2" style="letter-spacing:0.04em;">Actions</div>
+      {% if can_confirm %}
+        <a href="{{ url_for('confirm_usage', case_id=case.id) }}" class="btn btn-primary w-100 mb-2">
+          <i class="bi bi-check2-square me-1"></i> Confirm actual usage
+        </a>
+      {% endif %}
+      {% if current_user.role == 'supplier' and my_order %}
+        {% if my_order.status == 'notified' %}
+        <form method="post" action="{{ url_for('accept_order', order_id=my_order.id) }}" class="mb-2">
+          <input type="text" name="on_day_person" class="form-control form-control-sm mb-1" placeholder="On-the-day contact name">
+          <input type="text" name="on_day_person_role" class="form-control form-control-sm mb-2" placeholder="Role (e.g. Theatre tech)">
+          <button class="btn btn-primary w-100" type="submit">Accept order</button>
+        </form>
+        {% endif %}
+        {% if my_order.status in ('accepted', 'notified') %}
+        <form method="post" action="{{ url_for('deliver_order', order_id=my_order.id) }}" class="mb-2">
+          <input type="text" name="on_day_person" class="form-control form-control-sm mb-1"
+                 value="{{ my_order.on_day_person or '' }}" placeholder="Who delivered / attended">
+          <button class="btn btn-outline-secondary w-100" type="submit">Mark delivered</button>
+        </form>
+        {% endif %}
+        {% if my_order.status in ('usage_confirmed', 'delivered') and not my_order.invoiced_at %}
+        <form method="post" action="{{ url_for('invoice_order', order_id=my_order.id) }}">
+          <button class="btn btn-primary w-100" type="submit">Generate invoice on actuals</button>
+        </form>
+        {% endif %}
+        {% if my_order.invoice_number %}
+        <div class="small mt-2">
+          Invoice <span class="mono">{{ my_order.invoice_number }}</span><br>
+          {{ fmt_kes(my_order.invoice_total_kes) }}
+          {% if show_fee and my_order.fee_kes %}
+          <br><span class="text-muted">Platform fee ({{ fee_pct_display }}%): {{ fmt_kes(my_order.fee_kes) }}</span>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endif %}
+      {% if current_user.role == 'theatre' and not can_confirm and not case.usage_confirmed_at %}
+        <p class="small text-muted mb-0">Theatre-in-charge confirms actual usage after the case.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Supplier orders -->
+{% if current_user.role != 'supplier' %}
+<div class="card p-3 p-md-4 mb-3">
+  <h5 class="fw-semibold mb-3">Supplier orders</h5>
+  <div class="row g-3">
+    {% for o in orders %}
+    <div class="col-md-6">
+      <div class="border rounded-3 p-3 h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <strong>{{ o.supplier_name }}</strong>
+          <span class="status-pill s-{{ o.status }}">{{ o.status.replace('_', ' ') }}</span>
+        </div>
+        <div class="small text-muted mb-1">Estimate {{ fmt_kes(o.ordered_total_kes) }}
+          {% if o.actual_total_kes is not none %} · Actual {{ fmt_kes(o.actual_total_kes) }}{% endif %}
+        </div>
+        {% if o.on_day_person %}
+        <div class="small">On day: {{ o.on_day_person }}{% if o.on_day_person_role %} ({{ o.on_day_person_role }}){% endif %}</div>
+        {% endif %}
+        {% if show_fee and o.fee_kes %}
+        <div class="small text-muted mt-1">Fee {{ fmt_kes(o.fee_kes) }}</div>
+        {% endif %}
+        <div class="small text-muted mt-2">
+          {% if o.notified_at %}Notified {{ o.notified_at }}{% endif %}
+          {% if o.accepted_at %} · Accepted {{ o.accepted_at }}{% endif %}
+          {% if o.delivered_at %} · Delivered {{ o.delivered_at }}{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Lines -->
+<div class="card p-3 p-md-4 mb-3">
+  <h5 class="fw-semibold mb-3">Implant lines</h5>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Item</th>
+          {% if current_user.role != 'supplier' %}<th>Supplier</th>{% endif %}
+          <th class="text-end">Unit</th>
+          <th class="text-center">Ordered</th>
+          <th class="text-center">Actual</th>
+          <th class="text-end">Line total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ln in lines %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ ln.name }}</div>
+            <div class="mono small text-muted">{{ ln.sku }}</div>
+          </td>
+          {% if current_user.role != 'supplier' %}
+          <td><span class="supplier-badge">{{ ln.supplier_name }}</span></td>
+          {% endif %}
+          <td class="text-end">{{ fmt_kes(ln.unit_price_kes) }}</td>
+          <td class="text-center">{{ ln.qty_ordered }}</td>
+          <td class="text-center">
+            {% if ln.qty_actual is not none %}{{ ln.qty_actual }}{% else %}—{% endif %}
+          </td>
+          <td class="text-end fw-semibold">
+            {% set q = ln.qty_actual if ln.qty_actual is not none else ln.qty_ordered %}
+            {{ fmt_kes(q * ln.unit_price_kes) }}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-muted">No lines</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if notifications %}
+<div class="card p-3 p-md-4">
+  <h5 class="fw-semibold mb-3">Notification trail</h5>
+  <div class="small">
+    {% for n in notifications[:8] %}
+    <div class="d-flex gap-2 py-2 border-bottom">
+      <span class="badge text-bg-light text-uppercase" style="min-width:4.5rem;">{{ n.channel }}</span>
+      <div class="flex-grow-1">
+        <div class="fw-semibold">{{ n.event.replace('_', ' ') }} → {{ n.recipient }}</div>
+        <div class="text-muted text-truncate" style="max-width:40rem;">{{ n.body[:120] }}{% if n.body|length > 120 %}…{% endif %}</div>
+      </div>
+      <span class="text-muted text-nowrap">{{ n.created_at }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

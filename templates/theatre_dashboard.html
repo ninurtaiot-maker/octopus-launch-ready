@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Cases — Octopus{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+  <div>
+    <h1 class="page-title mb-0">Cases</h1>
+    <p class="page-sub mb-0">Hospital request trail</p>
+  </div>
+  <a href="{{ url_for('new_case') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i> New request
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="label">Open</div>
+      <div class="value">{{ open_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="label">Total shown</div>
+      <div class="value">{{ cases|length }}</div>
+    </div>
+  </div>
+</div>
+
+{% if not cases %}
+<div class="card empty-state">
+  <i class="bi bi-clipboard2-pulse d-block"></i>
+  <p class="mb-3">No cases yet. Create your first implant request.</p>
+  <a href="{{ url_for('new_case') }}" class="btn btn-primary">New request</a>
+</div>
+{% else %}
+<div class="card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">Case</th>
+          <th>Procedure</th>
+          <th class="d-none d-md-table-cell">Surgeon</th>
+          <th class="d-none d-lg-table-cell">Surgery</th>
+          <th>Suppliers</th>
+          <th>Status</th>
+          <th class="text-end pe-3">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cases %}
+        <tr style="cursor:pointer" onclick="location.href='{{ url_for('view_case', case_id=c.id) }}'">
+          <td class="ps-3">
+            <div class="mono fw-semibold">{{ c.public_id }}</div>
+            <div class="small text-muted">{{ c.patient_initials }} · {{ c.patient_uhid_tail }}</div>
+          </td>
+          <td>{{ c.procedure_label }}</td>
+          <td class="d-none d-md-table-cell">{{ c.surgeon_name }}</td>
+          <td class="d-none d-lg-table-cell small">{{ c.surgery_at }}</td>
+          <td class="small">{{ c.suppliers or '—' }}</td>
+          <td><span class="status-pill s-{{ c.status }}">{{ c.status.replace('_', ' ') }}</span></td>
+          <td class="text-end pe-3 fw-semibold">{{ fmt_kes(c.ordered_total_kes) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

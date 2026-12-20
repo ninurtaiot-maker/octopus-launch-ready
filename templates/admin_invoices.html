@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Platform invoices — Octopus{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="page-title">Platform invoices</h1>
+  <p class="page-sub">Bill suppliers the {{ fee_pct_display }}% facilitation fee on confirmed actuals</p>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card p-3 p-md-4">
+      <h5 class="fw-semibold mb-3">Issue invoice</h5>
+      <form method="post">
+        <div class="mb-3">
+          <label class="form-label">Supplier</label>
+          <select name="supplier_company_id" class="form-select" required>
+            {% for s in suppliers %}
+            <option value="{{ s.id }}">{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Period label</label>
+          <input type="text" name="period_label" class="form-control" placeholder="Dec 2026">
+        </div>
+        <button type="submit" class="btn btn-primary">Generate from recorded fees</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card p-3 p-md-4">
+      <h5 class="fw-semibold mb-3">Pending fee pool</h5>
+      {% if not pending %}
+      <p class="text-muted small mb-0">No invoiced supplier orders with fees yet.</p>
+      {% else %}
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Supplier</th><th class="text-end">Orders</th><th class="text-end">Fees</th></tr></thead>
+        <tbody>
+          {% for p in pending %}
+          <tr>
+            <td>{{ p.name }}</td>
+            <td class="text-end">{{ p.n }}</td>
+            <td class="text-end fw-semibold">{{ fmt_kes(p.pending_fees) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card overflow-hidden">
+  <div class="p-3 border-bottom fw-semibold">Issued platform invoices</div>
+  {% if not invoices %}
+  <div class="empty-state py-4"><p class="mb-0">None issued yet.</p></div>
+  {% else %}
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">Supplier</th>
+          <th>Period</th>
+          <th class="text-end">Lines</th>
+          <th class="text-end">Fee total</th>
+          <th>Status</th>
+          <th class="pe-3">Issued</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr>
+          <td class="ps-3">{{ inv.supplier_name }}</td>
+          <td>{{ inv.period_label }}</td>
+          <td class="text-end">{{ inv.line_count }}</td>
+          <td class="text-end fw-semibold">{{ fmt_kes(inv.total_fee_kes) }}</td>
+          <td><span class="status-pill s-invoiced">{{ inv.status }}</span></td>
+          <td class="pe-3 small text-muted">{{ inv.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Catalog — Octopus{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+  <div>
+    <h1 class="page-title mb-0">Catalog</h1>
+    <p class="page-sub mb-0">Implant &amp; consumable SKUs linked to suppliers</p>
+  </div>
+</div>
+
+<div class="card p-3 p-md-4 mb-4">
+  <h5 class="fw-semibold mb-3">Add item</h5>
+  <form method="post" class="row g-2 align-items-end">
+    <div class="col-md-2">
+      <label class="form-label">SKU</label>
+      <input type="text" name="sku" class="form-control" required placeholder="OP-XXX">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Name</label>
+      <input type="text" name="name" class="form-control" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Supplier</label>
+      <select name="supplier_company_id" class="form-select" required>
+        {% for s in suppliers %}
+        <option value="{{ s.id }}">{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1">
+      <label class="form-label">Disc.</label>
+      <select name="discipline" class="form-select">
+        <option value="ortho">Ortho</option>
+        <option value="obs">Obs</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Tags (tkr,thr…)</label>
+      <input type="text" name="procedure_tags" class="form-control" placeholder="tkr,thr">
+    </div>
+    <div class="col-md-1">
+      <label class="form-label">Price</label>
+      <input type="number" name="unit_price_kes" class="form-control" required min="0">
+    </div>
+    <div class="col-md-1">
+      <div class="form-check mt-4">
+        <input class="form-check-input" type="checkbox" name="is_kit" id="kit">
+        <label class="form-check-label" for="kit">Kit</label>
+      </div>
+    </div>
+    <div class="col-12">
+      <button type="submit" class="btn btn-primary">Add to catalog</button>
+    </div>
+  </form>
+</div>
+
+<div class="card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">SKU</th>
+          <th>Name</th>
+          <th>Supplier</th>
+          <th>Discipline</th>
+          <th>Tags</th>
+          <th class="text-end pe-3">Price</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in items %}
+        <tr>
+          <td class="ps-3 mono small">{{ i.sku }}{% if i.is_kit %} <span class="badge text-bg-light">Kit</span>{% endif %}</td>
+          <td>{{ i.name }}</td>
+          <td><span class="supplier-badge">{{ i.supplier_name }}</span></td>
+          <td class="small">{{ i.discipline }}</td>
+          <td class="small text-muted">{{ i.procedure_tags or '—' }}</td>
+          <td class="text-end pe-3 fw-semibold">{{ fmt_kes(i.unit_price_kes) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
